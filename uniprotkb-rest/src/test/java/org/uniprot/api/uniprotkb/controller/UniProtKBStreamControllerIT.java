@@ -63,6 +63,8 @@ import org.uniprot.core.taxonomy.TaxonomyRank;
 import org.uniprot.core.taxonomy.impl.TaxonomyEntryBuilder;
 import org.uniprot.core.taxonomy.impl.TaxonomyLineageBuilder;
 import org.uniprot.core.uniprotkb.UniProtKBEntry;
+import org.uniprot.core.uniprotkb.impl.GeneBuilder;
+import org.uniprot.core.uniprotkb.impl.GeneNameBuilder;
 import org.uniprot.core.uniprotkb.impl.UniProtKBEntryBuilder;
 import org.uniprot.store.config.UniProtDataType;
 import org.uniprot.store.config.searchfield.common.SearchFieldConfig;
@@ -187,6 +189,40 @@ class UniProtKBStreamControllerIT extends AbstractStreamControllerIT {
                                         HttpHeaders.ACCEPT_ENCODING,
                                         HttpCommonHeaderConfig.X_UNIPROT_RELEASE,
                                         HttpCommonHeaderConfig.X_API_DEPLOYMENT_DATE));
+    }
+
+    @Test
+    void spellingSynonymsAreExpandedForStreamSearch() throws Exception {
+        List<String> accessions = List.of("P99991", "P99992");
+        try {
+            saveEntryWithGeneName(accessions.get(0), "tumour");
+            saveEntryWithGeneName(accessions.get(1), "tumor");
+            cloudSolrClient.commit(SolrCollection.uniprot.name());
+
+            for (String query : List.of("tumour", "tumor", "gene:tumour", "gene:tumor")) {
+                MvcResult response =
+                        mockMvc.perform(
+                                        MockMvcRequestBuilders.get(streamRequestPath)
+                                                .header(
+                                                        HttpHeaders.ACCEPT,
+                                                        MediaType.APPLICATION_JSON)
+                                                .param("query", query))
+                                .andReturn();
+
+                mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(response))
+                        .andExpect(MockMvcResultMatchers.status().is(HttpStatus.OK.value()))
+                        .andExpect(MockMvcResultMatchers.jsonPath("$.results.size()", is(2)))
+                        .andExpect(
+                                MockMvcResultMatchers.jsonPath(
+                                        "$.results.*.primaryAccession",
+                                        containsInAnyOrder("P99991", "P99992")));
+            }
+        } finally {
+            for (String accession : accessions) {
+                cloudSolrClient.deleteById(SolrCollection.uniprot.name(), accession);
+            }
+            cloudSolrClient.commit(SolrCollection.uniprot.name());
+        }
     }
 
     @Test
@@ -604,6 +640,19 @@ class UniProtKBStreamControllerIT extends AbstractStreamControllerIT {
 
         cloudSolrClient.addBean(SolrCollection.uniprot.name(), convert);
         uniProtKBStoreClient.saveEntry(uniProtKBEntry);
+    }
+
+    private void saveEntryWithGeneName(String accession, String geneName) throws Exception {
+        UniProtKBEntry entry =
+                UniProtKBEntryBuilder.from(TEMPLATE_ENTRY)
+                        .primaryAccession(accession)
+                        .genesAdd(
+                                new GeneBuilder()
+                                        .geneName(new GeneNameBuilder().value(geneName).build())
+                                        .build())
+                        .build();
+        cloudSolrClient.addBean(SolrCollection.uniprot.name(), documentConverter.convert(entry));
+        uniProtKBStoreClient.saveEntry(entry);
     }
 
     private Stream<Arguments> getAllSortFields() {

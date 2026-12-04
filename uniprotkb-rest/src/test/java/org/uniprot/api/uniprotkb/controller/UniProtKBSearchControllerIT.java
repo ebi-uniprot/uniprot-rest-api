@@ -227,6 +227,33 @@ class UniProtKBSearchControllerIT extends AbstractSearchWithSuggestionsControlle
     }
 
     @Test
+    void spellingSynonymsReturnSameCountsInFreeTextAndFieldQueries() throws Exception {
+        UniProtKBEntry tumourEntry = createEntryWithGeneName("P12345", "tumour");
+        UniProtKBEntry tumorEntry = createEntryWithGeneName("Q12345", "tumor");
+        getStoreManager().save(DataStoreManager.StoreType.UNIPROT, tumourEntry);
+        getStoreManager().save(DataStoreManager.StoreType.UNIPROT, tumorEntry);
+
+        for (String query : List.of("tumour", "tumor", "gene:tumour", "gene:tumor")) {
+            getMockMvc()
+                    .perform(
+                            MockMvcRequestBuilders.get(SEARCH_RESOURCE)
+                                    .param("query", query)
+                                    .header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE))
+                    .andExpect(MockMvcResultMatchers.status().is(HttpStatus.OK.value()))
+                    .andExpect(MockMvcResultMatchers.jsonPath("$.results.size()", is(2)));
+        }
+    }
+
+    private UniProtKBEntry createEntryWithGeneName(String accession, String geneName) {
+        return UniProtKBEntryBuilder.from(UniProtEntryMocker.create(accession))
+                .genesAdd(
+                        new GeneBuilder()
+                                .geneName(new GeneNameBuilder().value(geneName).build())
+                                .build())
+                .build();
+    }
+
+    @Test
     void searchInvalidIncludeIsoformParameterValue() throws Exception {
         // given
         UniProtKBEntry entry = UniProtEntryMocker.create(UniProtEntryMocker.Type.SP_CANONICAL);

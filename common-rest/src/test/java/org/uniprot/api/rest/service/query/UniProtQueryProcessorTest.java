@@ -168,6 +168,23 @@ class UniProtQueryProcessorTest {
     }
 
     @Test
+    void expandSpellingSynonymsInDefaultAndFieldQueries() {
+        config =
+                UniProtQueryProcessorConfig.builder()
+                        .searchFieldConfig(searchFieldConfig)
+                        .leadingWildcardFields(Set.of("gene", "protein_name"))
+                        .spellingSynonymsEnabled(true)
+                        .build();
+        processor = UniProtQueryProcessor.newInstance(config);
+        when(searchFieldConfig.getSearchFieldNames()).thenReturn(Set.of("protein_name"));
+
+        assertThat(processor.processQuery("tumour"), is("(tumour OR tumor)"));
+        assertThat(
+                processor.processQuery("protein_name:tumour"),
+                is("(protein_name:tumour OR protein_name:tumor)"));
+    }
+
+    @Test
     void longerExample() {
         String processedQuery =
                 processor.processQuery("The allele defined by Arg-6 and Glu-89 is associated ");
