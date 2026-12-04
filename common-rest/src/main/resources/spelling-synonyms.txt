@@ -1,0 +1,12 @@
+# Keep in sync with uniprot-store/index-config/src/main/solr-config/uniprot-collections/uniprot/conf/spelling-synonyms.txt
+adaptor,adapter
+analogue,analog
+anaemia,anemia
+neurone,neuron
+haeme,heme
+haemoglobin,hemoglobin
+homologue,homolog
+tumour,tumor
+oestrogen,estrogen
+aluminum,aluminium
+haemagglutinin,hemagglutinin

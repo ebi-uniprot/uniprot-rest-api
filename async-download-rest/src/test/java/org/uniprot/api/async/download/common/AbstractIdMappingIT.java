@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.provider.Arguments;
 import org.mockito.Mockito;
 import org.springframework.amqp.core.AmqpAdmin;
@@ -63,6 +64,7 @@ import org.uniprot.store.indexer.uniparc.mockers.UniParcEntryMocker;
 import org.uniprot.store.indexer.uniprot.mockers.UniProtEntryMocker;
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@ResourceLock("idmapping-test-containers")
 public abstract class AbstractIdMappingIT {
     @Autowired protected IdMappingAsyncConfig idMappingAsyncConfig;
     @Autowired private AmqpAdmin amqpAdmin;
@@ -279,8 +281,7 @@ public abstract class AbstractIdMappingIT {
         this.amqpAdmin.purgeQueue(idMappingAsyncConfig.getRejectedQueue(), true);
         this.amqpAdmin.purgeQueue(idMappingAsyncConfig.getDownloadQueue(), true);
         this.amqpAdmin.purgeQueue(idMappingAsyncConfig.getRetryQueue(), true);
-        this.rabbitMQContainer.stop();
-        this.redisContainer.stop();
+        // Shared by multiple IT classes; Testcontainers cleans them up when the test JVM exits.
     }
 
     private void cleanUpFolder(String folder) throws IOException {

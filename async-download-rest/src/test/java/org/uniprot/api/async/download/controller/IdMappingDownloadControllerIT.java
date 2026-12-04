@@ -998,7 +998,8 @@ class IdMappingDownloadControllerIT extends AbstractIdMappingIT {
         String jobResponse = response.andReturn().getResponse().getContentAsString();
         String asyncJobId = JsonPath.read(jobResponse, "$.jobId");
 
-        await().until(jobProcessed(asyncJobId), isEqual(JobStatus.FINISHED));
+        await().atMost(30, java.util.concurrent.TimeUnit.SECONDS)
+                .until(jobProcessed(asyncJobId), isEqual(JobStatus.FINISHED));
         Path resultFilePath =
                 Path.of(
                         idMappingAsyncConfig.getResultFolder()

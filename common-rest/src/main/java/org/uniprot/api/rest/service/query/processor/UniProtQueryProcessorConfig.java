@@ -27,6 +27,7 @@ public class UniProtQueryProcessorConfig {
     private final Set<String> stopwords;
     private final Set<String> leadingWildcardFields; // fields which support leading wildcard
     private final SearchFieldConfig searchFieldConfig;
+    private final boolean spellingSynonymsEnabled;
 
     public static class UniProtQueryProcessorConfigBuilder {
         private List<SearchFieldItem> optimisableFields = emptyList();
