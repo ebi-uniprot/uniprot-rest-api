@@ -5,13 +5,17 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
 final class SpellingSynonyms {
     private static final String RESOURCE = "/spelling-synonyms.txt";
-    private static final Map<String, String> SYNONYMS = loadSynonyms();
+    private static final String FILE_PROPERTY = "spelling.synonyms.file";
+    private static final String FILE_ENVIRONMENT_VARIABLE = "SPELLING_SYNONYMS_FILE";
+    private static final Map<String, String> SYNONYMS = loadConfiguredSynonyms();
 
     private SpellingSynonyms() {}
 
@@ -19,15 +23,9 @@ final class SpellingSynonyms {
         return SYNONYMS.get(term.toLowerCase(Locale.ROOT));
     }
 
-    private static Map<String, String> loadSynonyms() {
-        InputStream resource = SpellingSynonyms.class.getResourceAsStream(RESOURCE);
-        if (resource == null) {
-            throw new IllegalStateException("Missing spelling synonym resource: " + RESOURCE);
-        }
-
+    static Map<String, String> loadSynonyms(String externalFile) {
         Map<String, String> synonyms = new HashMap<>();
-        try (BufferedReader reader =
-                new BufferedReader(new InputStreamReader(resource, StandardCharsets.UTF_8))) {
+        try (BufferedReader reader = openReader(externalFile)) {
             String line;
             while ((line = reader.readLine()) != null) {
                 line = line.trim();
@@ -48,5 +46,28 @@ final class SpellingSynonyms {
             throw new IllegalStateException("Unable to load spelling synonyms", e);
         }
         return synonyms;
+    }
+
+    static Map<String, String> loadConfiguredSynonyms() {
+        return loadSynonyms(configuredFilePath());
+    }
+
+    private static BufferedReader openReader(String externalFile) throws IOException {
+        if (externalFile != null && !externalFile.isBlank()) {
+            return Files.newBufferedReader(Path.of(externalFile), StandardCharsets.UTF_8);
+        }
+
+        InputStream resource = SpellingSynonyms.class.getResourceAsStream(RESOURCE);
+        if (resource == null) {
+            throw new IllegalStateException("Missing spelling synonym resource: " + RESOURCE);
+        }
+        return new BufferedReader(new InputStreamReader(resource, StandardCharsets.UTF_8));
+    }
+
+    private static String configuredFilePath() {
+        String systemProperty = System.getProperty(FILE_PROPERTY);
+        return systemProperty != null && !systemProperty.isBlank()
+                ? systemProperty
+                : System.getenv(FILE_ENVIRONMENT_VARIABLE);
     }
 }
