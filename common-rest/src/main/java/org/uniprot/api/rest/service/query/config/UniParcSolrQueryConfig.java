@@ -52,6 +52,7 @@ public class UniParcSolrQueryConfig {
                 .optimisableFields(getDefaultSearchOptimisedFieldItems(uniParcSearchFieldConfig))
                 .whiteListFields(uniParcWhiteListFields)
                 .searchFieldConfig(uniParcSearchFieldConfig)
+                .spellingSynonymsEnabled(true)
                 .build();
     }
 

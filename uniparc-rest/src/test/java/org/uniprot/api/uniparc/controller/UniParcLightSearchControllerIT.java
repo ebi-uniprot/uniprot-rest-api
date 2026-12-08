@@ -225,6 +225,23 @@ class UniParcLightSearchControllerIT extends AbstractSearchWithSuggestionsContro
     }
 
     @Test
+    void searchReturnsEntriesForBothSpellingVariants() throws Exception {
+        saveEntry(11, "tumour");
+        saveEntry(20, "tumor");
+
+        getMockMvc()
+                .perform(
+                        get(getSearchRequestPath())
+                                .param("query", "tumour")
+                                .header(ACCEPT, APPLICATION_JSON_VALUE))
+                .andExpect(status().is(HttpStatus.OK.value()))
+                .andExpect(
+                        jsonPath(
+                                "$.results.*.uniParcId",
+                                containsInAnyOrder("UPI0000083A11", "UPI0000083A20")));
+    }
+
+    @Test
     void searchDefaultSearchWithUnderscoreIds() throws Exception {
         // given
         saveEntry(SaveScenario.SEARCH_SUCCESS);
@@ -363,8 +380,18 @@ class UniParcLightSearchControllerIT extends AbstractSearchWithSuggestionsContro
         saveEntry(entry);
     }
 
+    private void saveEntry(int i, String proteinName) {
+        UniParcEntry entry = createUniParcEntry(i, UPI_PREF);
+        UniParcDocument.UniParcDocumentBuilder builder =
+                getUniParcDocument(entry).clearProteinNames().proteinName(proteinName);
+        saveEntry(entry, builder);
+    }
+
     private void saveEntry(UniParcEntry entry) {
-        UniParcDocument.UniParcDocumentBuilder builder = getUniParcDocument(entry);
+        saveEntry(entry, getUniParcDocument(entry));
+    }
+
+    private void saveEntry(UniParcEntry entry, UniParcDocument.UniParcDocumentBuilder builder) {
         getStoreManager().saveDocs(DataStoreManager.StoreType.UNIPARC, builder.build());
 
         UniParcEntryLight entryLight = convertToUniParcEntryLight(entry);

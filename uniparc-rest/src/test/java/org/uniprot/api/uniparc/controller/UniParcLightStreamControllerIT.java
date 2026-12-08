@@ -12,6 +12,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.log;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.uniprot.api.uniparc.controller.UniParcITUtils.getUniParcDocument;
+import static org.uniprot.store.indexer.uniparc.mockers.UniParcEntryMocker.convertToUniParcEntryLight;
+import static org.uniprot.store.indexer.uniparc.mockers.UniParcEntryMocker.createUniParcEntry;
 
 import java.util.Collections;
 import java.util.List;
@@ -49,15 +52,19 @@ import org.uniprot.api.common.repository.stream.common.TupleStreamTemplate;
 import org.uniprot.api.rest.controller.AbstractStreamControllerIT;
 import org.uniprot.api.rest.output.UniProtMediaType;
 import org.uniprot.api.uniparc.common.repository.store.crossref.UniParcCrossReferenceStoreClient;
+import org.uniprot.core.uniparc.UniParcEntry;
 import org.uniprot.core.uniparc.UniParcEntryLight;
+import org.uniprot.core.uniparc.impl.UniParcCrossReferencePair;
 import org.uniprot.cv.taxonomy.TaxonomyRepo;
 import org.uniprot.store.config.UniProtDataType;
 import org.uniprot.store.config.searchfield.common.SearchFieldConfig;
 import org.uniprot.store.config.searchfield.factory.SearchFieldConfigFactory;
 import org.uniprot.store.config.searchfield.model.SearchFieldItem;
 import org.uniprot.store.datastore.UniProtStoreClient;
+import org.uniprot.store.indexer.uniparc.mockers.UniParcCrossReferenceMocker;
 import org.uniprot.store.indexer.uniprot.mockers.TaxonomyRepoMocker;
 import org.uniprot.store.search.SolrCollection;
+import org.uniprot.store.search.document.uniparc.UniParcDocument;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -164,6 +171,24 @@ class UniParcLightStreamControllerIT extends AbstractStreamControllerIT {
                                         "UPI0000283A03",
                                         "UPI0000283A02",
                                         "UPI0000283A01")));
+    }
+
+    @Test
+    void streamReturnsEntriesForBothSpellingVariants() throws Exception {
+        saveEntryWithProteinName(1, "tumour");
+        saveEntryWithProteinName(2, "tumor");
+        MockHttpServletRequestBuilder requestBuilder =
+                get(streamRequestPath)
+                        .header(ACCEPT, MediaType.APPLICATION_JSON)
+                        .param("query", "tumour");
+
+        MvcResult response = mockMvc.perform(requestBuilder).andReturn();
+        mockMvc.perform(asyncDispatch(response))
+                .andExpect(status().is(HttpStatus.OK.value()))
+                .andExpect(
+                        jsonPath(
+                                "$.results.*.uniParcId",
+                                containsInAnyOrder("UPI0000283A01", "UPI0000283A02")));
     }
 
     @Test
@@ -370,6 +395,23 @@ class UniParcLightStreamControllerIT extends AbstractStreamControllerIT {
                                                 + "UPI0000283A08\tSIG000008,PFAM_ID\n"
                                                 + "UPI0000283A09\tSIG000009,PFAM_ID\n"
                                                 + "UPI0000283A10\tSIG000010,PFAM_ID\n"));
+    }
+
+    private void saveEntryWithProteinName(int i, String proteinName) throws Exception {
+        UniParcEntry entry = createUniParcEntry(i, UPI_PREF);
+        UniParcDocument document =
+                getUniParcDocument(entry).clearProteinNames().proteinName(proteinName).build();
+        cloudSolrClient.addBean(SolrCollection.uniparc.name(), document);
+
+        UniParcEntryLight entryLight = convertToUniParcEntryLight(entry);
+        storeClient.saveEntry(entryLight);
+        List<UniParcCrossReferencePair> crossReferencePairs =
+                UniParcCrossReferenceMocker.createCrossReferencePairsFromXRefs(
+                        entryLight.getUniParcId(),
+                        xrefGroupSize,
+                        entry.getUniParcCrossReferences());
+        crossReferencePairs.forEach(xRefStoreClient::saveEntry);
+        cloudSolrClient.commit(SolrCollection.uniparc.name());
     }
 
     @Override
