@@ -28,5 +28,8 @@ public class UniProtQueryNodeProcessorPipeline extends QueryNodeProcessorPipelin
         add(new UniProtTermRangeQueryNodeProcessor());
         add(new UniProtDefaultFieldQueryNodeProcessor());
         add(new UniProtSpecialCharacterQueryNodeProcessor());
+        if (queryProcessorConfig.isSpellingSynonymsEnabled()) {
+            add(new SpellingSynonymQueryNodeProcessor());
+        }
     }
 }

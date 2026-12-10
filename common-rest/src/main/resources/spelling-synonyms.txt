@@ -1,0 +1,21 @@
+# Keep in sync with uniprot-store/index-config/src/main/solr-config/uniprot-collections/uniprot/conf/spelling-synonyms.txt
+adaptor,adapter
+analogue,analog
+anaemia,anemia
+neurone,neuron
+promotor,promoter
+haeme,heme
+haemoglobin,hemoglobin
+homologue,homolog
+mammal,mammalia
+tumour,tumor
+rifampicin,rifampin
+ratus,rattus
+vesicule,vesicle
+precurser,precursor
+mitochondrial,mitochondrion
+oestrogen,estrogen
+erythropoeitin,erythropoietin
+arteriosclerosis,atherosclerosis
+aluminum,aluminium
+haemagglutinin,hemagglutinin

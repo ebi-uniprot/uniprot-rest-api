@@ -50,6 +50,7 @@ public class UniProtSolrQueryConfig {
                 .whiteListFields(uniprotWhiteListFields)
                 .leadingWildcardFields(uniProtKBSolrQueryConf.getLeadingWildcardFields())
                 .searchFieldConfig(uniProtKBSearchFieldConfig)
+                .spellingSynonymsEnabled(true)
                 .build();
     }
 
