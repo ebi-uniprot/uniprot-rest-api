@@ -17,7 +17,7 @@ class SpellingSynonymQueryNodeProcessor extends QueryNodeProcessorImpl {
 
     @Override
     protected QueryNode postProcessNode(QueryNode node) {
-        if (node instanceof FieldQueryNode && !(node instanceof QuotedFieldQueryNode)) {
+        if (isUnquotedTermNode(node)) {
             FieldQueryNode term = (FieldQueryNode) node;
             String synonym = SpellingSynonyms.synonymFor(term.getTextAsString());
             if (synonym != null) {
@@ -25,6 +25,10 @@ class SpellingSynonymQueryNodeProcessor extends QueryNodeProcessorImpl {
             }
         }
         return node;
+    }
+
+    private static boolean isUnquotedTermNode(QueryNode node) {
+        return node instanceof FieldQueryNode && !(node instanceof QuotedFieldQueryNode);
     }
 
     @Override
