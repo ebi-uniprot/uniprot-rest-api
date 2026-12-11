@@ -15,12 +15,15 @@ final class SpellingSynonyms {
     private static final String RESOURCE = "/spelling-synonyms.txt";
     private static final String FILE_PROPERTY = "spelling.synonyms.file";
     private static final String FILE_ENVIRONMENT_VARIABLE = "SPELLING_SYNONYMS_FILE";
-    private static final Map<String, String> SYNONYMS = loadConfiguredSynonyms();
 
     private SpellingSynonyms() {}
 
     static String synonymFor(String term) {
-        return SYNONYMS.get(term.toLowerCase(Locale.ROOT));
+        return DefaultSynonyms.SYNONYMS.get(term.toLowerCase(Locale.ROOT));
+    }
+    
+    private static class DefaultSynonyms {
+        private static final Map<String, String> SYNONYMS = loadConfiguredSynonyms();
     }
 
     static Map<String, String> loadSynonyms(String externalFile) {
