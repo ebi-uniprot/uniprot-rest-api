@@ -98,7 +98,7 @@ public abstract class StoreStreamerSearchService<D extends Document, R>
 
     public Stream<String> streamIdsForDownload(StreamRequest request) {
         SolrRequest solrRequest = getRequestConverter().createStreamSolrRequest(request);
-        return this.storeStreamer.idsStream(solrRequest);
+        return this.storeStreamer.idsStreamForDownload(solrRequest);
     }
 
     public QueryResult<R> getByIds(IdsSearchRequest idsRequest) {
