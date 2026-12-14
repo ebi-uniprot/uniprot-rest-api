@@ -142,7 +142,8 @@ public class PrecomputedUniProtKBController extends BasicSearchController<UniPro
         setBasicRequestFormat(searchRequest, request);
         QueryResult<UniProtKBEntry> results =
                 precomputedUniProtKBEntryService.search(searchRequest);
-        return super.getSearchResponse(results, searchRequest.getFields(), request, response);
+        String downloadName = searchRequest.getUpId() + "_predicted_annotation_for";
+        return super.getDownloadResponse(request, response, results, searchRequest.getFields(), downloadName);
     }
 
     @GetMapping(

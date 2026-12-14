@@ -125,7 +125,8 @@ public class IdMappingResultsController extends BasicSearchController<IdMappingS
                 jobId,
                 stopwatch.elapsed(TimeUnit.SECONDS),
                 completedJob.getIdMappingRequest().getIds().split(",").length);
-        return super.getSearchResponse(queryResult, null, request, response);
+
+        return getDownloadResponse(request, response, queryResult, null, completedJob.getJobId());
     }
 
     @GetMapping(
