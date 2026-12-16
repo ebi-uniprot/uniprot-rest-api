@@ -107,16 +107,19 @@ public class UniSaveServiceImpl implements UniSaveService {
     }
 
     private List<UniSaveEntry> getEntriesAggregatedBySequence(UniSaveRequest.Entries entryRequest) {
+        List<UniSaveEntry> entriesWithContent;
         if (Utils.notNullNotEmpty(entryRequest.getVersions())) {
             // when aggregating by sequence, we need to order the versions the user requested
-            entryRequest.setVersions(
-                    extractVersionsFromRequest(entryRequest).stream()
-                            .sorted(Comparator.reverseOrder())
-                            .map(v -> Integer.toString(v))
-                            .collect(Collectors.joining(",")));
+            entriesWithContent =
+                    getEntryVersionsWithContent(
+                            entryRequest.getAccession(),
+                            extractVersionsFromRequest(entryRequest).stream()
+                                    .sorted(Comparator.reverseOrder())
+                                    .toList());
+        } else {
+            entriesWithContent = getEntriesWithContent(entryRequest);
         }
 
-        List<UniSaveEntry> entriesWithContent = getEntriesWithContent(entryRequest);
         List<UniSaveEntry.UniSaveEntryBuilder> entriesAggregatedBySequence = new ArrayList<>();
 
         UniSaveEntry lastEntry = null;
@@ -151,6 +154,9 @@ public class UniSaveServiceImpl implements UniSaveService {
 
     List<Integer> extractVersionsFromRequest(UniSaveRequest.Entries entryRequest) {
         String spec = entryRequest.getVersions();
+        if ("latest".equalsIgnoreCase(spec)) {
+            return List.of(repository.retrieveLatestEntryVersion(entryRequest.getAccession()));
+        }
         if (VERSION_FULL_PATTERN_REGEX.matcher(spec).matches()) {
             List<Integer> versions = new ArrayList<>();
             Matcher matcher = VERSION_PART_PATTERN_REGEX.matcher(spec);
@@ -297,7 +303,8 @@ public class UniSaveServiceImpl implements UniSaveService {
 
     private List<UniSaveEntry> getEntriesWithContent(UniSaveRequest.Entries entryRequest) {
         if (Utils.notNullNotEmpty(entryRequest.getVersions())) {
-            return getEntryVersionsWithContent(entryRequest);
+            return getEntryVersionsWithContent(
+                    entryRequest.getAccession(), extractVersionsFromRequest(entryRequest));
         } else {
             return repository.retrieveEntries(entryRequest.getAccession()).stream()
                     .map(this::entry2UniSaveEntryBuilder)
@@ -320,10 +327,10 @@ public class UniSaveServiceImpl implements UniSaveService {
                 .collect(Collectors.toList());
     }
 
-    private List<UniSaveEntry> getEntryVersionsWithContent(UniSaveRequest.Entries entryRequest) {
-        List<Integer> versions = extractVersionsFromRequest(entryRequest);
+    private List<UniSaveEntry> getEntryVersionsWithContent(
+            String accession, List<Integer> versions) {
         return versions.stream()
-                .map(version -> repository.retrieveEntry(entryRequest.getAccession(), version))
+                .map(version -> repository.retrieveEntry(accession, version))
                 .map(this::entry2UniSaveEntryBuilder)
                 .map(this::changeReleaseDate)
                 .map(this::addCopyright)

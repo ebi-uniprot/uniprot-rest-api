@@ -12,6 +12,8 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.opentest4j.AssertionFailedError;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
@@ -81,6 +83,33 @@ class UniSaveRepositoryIT {
 
         // then
         assertThat(retrievedEntry.getAccession(), is(entry.getAccession()));
+    }
+
+    @Test
+    void latestEntryVersionExcludesFutureReleasesAndWrongTrembl() {
+        EntryImpl first = createEntry(1);
+        String accession = first.getAccession();
+        EntryImpl latest = createEntry(4);
+        latest.setAccession(accession);
+        EntryImpl future = createEntry(5);
+        future.setAccession(accession);
+        future.getFirstRelease()
+                .setReleaseDate(java.sql.Date.valueOf(java.time.LocalDate.now().plusDays(1)));
+        EntryImpl wrongTrembl = createEntry(6);
+        wrongTrembl.setAccession(accession);
+        wrongTrembl.setDatabase(DatabaseEnum.WRONG_TREMBL);
+        for (EntryImpl entry : List.of(first, latest, future, wrongTrembl)) {
+            testEntityManager.persist(entry);
+        }
+
+        assertThat(repository.retrieveLatestEntryVersion(accession), is(4));
+    }
+
+    @Test
+    void latestEntryVersionForUnknownAccessionThrowsNotFound() {
+        assertThrows(
+                UniSaveEntryNotFoundException.class,
+                () -> repository.retrieveLatestEntryVersion("P99999"));
     }
 
     @Test
@@ -412,6 +441,35 @@ class UniSaveRepositoryIT {
         assertThat(diff.getDiff(), is(not(isEmptyString())));
         assertThat(diff.getEntryOne(), is(entry1));
         assertThat(diff.getEntryTwo(), is(entry2));
+    }
+
+    @ParameterizedTest(name = "latest is the first diff version: {0}")
+    @ValueSource(booleans = {true, false})
+    void diffUsesResolvedLatestPublishedVersion(boolean latestFirst) {
+        EntryImpl earlier = createEntry(1);
+        String accession = earlier.getAccession();
+        EntryImpl latest = createEntry(4);
+        latest.setAccession(accession);
+        EntryImpl future = createEntry(5);
+        future.setAccession(accession);
+        future.getFirstRelease()
+                .setReleaseDate(java.sql.Date.valueOf(java.time.LocalDate.now().plusDays(1)));
+        for (EntryImpl entry : List.of(earlier, latest, future)) {
+            testEntityManager.persist(entry);
+        }
+
+        int latestVersion = repository.retrieveLatestEntryVersion(accession);
+        int earlierVersion = earlier.getEntryVersion();
+        Diff diff =
+                latestFirst
+                        ? repository.getDiff(accession, latestVersion, earlierVersion)
+                        : repository.getDiff(accession, earlierVersion, latestVersion);
+
+        assertThat(latestVersion, is(latest.getEntryVersion()));
+        assertThat(diff.getAccession(), is(accession));
+        assertThat(diff.getEntryOne(), is(latestFirst ? latest : earlier));
+        assertThat(diff.getEntryTwo(), is(latestFirst ? earlier : latest));
+        assertThat(diff.getDiff(), not(isEmptyString()));
     }
 
     @Test

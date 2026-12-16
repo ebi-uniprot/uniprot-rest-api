@@ -18,6 +18,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.client.AutoConfigureWebClient;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -134,6 +136,31 @@ class UniSaveControllerTest {
                 .andExpect(header().string(HttpHeaders.CONTENT_TYPE, APPLICATION_JSON_VALUE))
                 .andExpect(jsonPath(ENTRY_VERSION, contains(1)))
                 .andExpect(jsonPath(RESULTS_CONTENT).doesNotExist());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void canRetrieveLatestEntryVersion(boolean includeContent) throws Exception {
+        clearInvocations(uniSaveRepository);
+        int latestVersion = 4;
+        when(uniSaveRepository.retrieveLatestEntryVersion(ACCESSION)).thenReturn(latestVersion);
+        if (includeContent) {
+            when(uniSaveRepository.retrieveEntry(ACCESSION, latestVersion))
+                    .thenReturn(mockEntry(ACCESSION, latestVersion));
+        } else {
+            when(uniSaveRepository.retrieveEntryInfo(ACCESSION, latestVersion))
+                    .thenReturn(mockEntryInfo(ACCESSION, latestVersion));
+        }
+
+        mockMvc.perform(
+                        get(RESOURCE_BASE + ACCESSION)
+                                .header(ACCEPT, APPLICATION_JSON_VALUE)
+                                .param(VERSIONS, "latest")
+                                .param("includeContent", Boolean.toString(includeContent)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(ENTRY_VERSION, contains(latestVersion)));
+
+        verify(uniSaveRepository).retrieveLatestEntryVersion(ACCESSION);
     }
 
     @Test

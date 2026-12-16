@@ -41,6 +41,26 @@ public class UniSaveRepository {
         return getEntryImpl(accession, version);
     }
 
+    public int retrieveLatestEntryVersion(String accession) {
+        try {
+            Integer version =
+                    session.createNamedQuery(
+                                    EntryImpl.Query.FIND_LATEST_ENTRY_VERSION.query(),
+                                    Integer.class)
+                            .setParameter("acc", accession)
+                            .setParameter("date", java.sql.Date.valueOf(LocalDate.now()))
+                            .getSingleResult();
+            if (version == null) {
+                throw new UniSaveEntryNotFoundException(
+                        "No entries for " + accession + " were found");
+            }
+            return version;
+        } catch (PersistenceException e) {
+            log.error(QUERY_RESULTS_ERROR_MESSAGE, e);
+            throw new QueryRetrievalException(QUERY_RESULTS_ERROR_MESSAGE, e);
+        }
+    }
+
     public List<? extends Entry> retrieveEntries(String accession) {
         try {
             TypedQuery<EntryImpl> q =
