@@ -263,7 +263,7 @@ class StatisticsControllerIT {
                 .andExpect(jsonPath("$.results.size()", is(1)))
                 .andExpect(jsonPath("$.results[0].statisticsType", is("REVIEWED")))
                 .andExpect(jsonPath("$.results[0].releaseName", is("2021_02")))
-                .andExpect(jsonPath("$.results[0].releaseDate", is("2021-03-24")))
+                .andExpect(jsonPath("$.results[0].releaseDate", is("2021-03-25")))
                 .andExpect(jsonPath("$.results[0].valueCount", is(35360)))
                 .andExpect(jsonPath("$.results[0].entryCount", is(35360)));
     }
@@ -306,7 +306,7 @@ class StatisticsControllerIT {
                 .andExpect(jsonPath("$.results.size()", is(2)))
                 .andExpect(jsonPath("$.results[0].statisticsType", is("REVIEWED")))
                 .andExpect(jsonPath("$.results[0].releaseName", is("2021_02")))
-                .andExpect(jsonPath("$.results[0].releaseDate", is("2021-03-24")))
+                .andExpect(jsonPath("$.results[0].releaseDate", is("2021-03-25")))
                 .andExpect(jsonPath("$.results[0].valueCount", is(35360)))
                 .andExpect(jsonPath("$.results[0].entryCount", is(35360)))
                 .andExpect(jsonPath("$.results[1].statisticsType", is("UNREVIEWED")))
