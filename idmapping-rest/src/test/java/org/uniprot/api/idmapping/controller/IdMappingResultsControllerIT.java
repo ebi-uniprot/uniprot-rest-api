@@ -11,6 +11,7 @@ import static org.uniprot.api.rest.output.UniProtMediaType.TSV_MEDIA_TYPE_VALUE;
 import static org.uniprot.api.rest.output.UniProtMediaType.XLS_MEDIA_TYPE_VALUE;
 import static org.uniprot.api.rest.output.header.HttpCommonHeaderConfig.X_TOTAL_RESULTS;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -331,9 +332,12 @@ class IdMappingResultsControllerIT extends AbstractIdMappingPIRResultsController
         XLS_MEDIA_TYPE_VALUE + ",identity,xlsx",
         TSV_MEDIA_TYPE_VALUE + ",gzip,tsv.gz"
     })
-    void resultsDownloadFilenameUsesJobId(String mediaType, String encoding, String extension)
+    void resultsDownloadFilenameIncludesDateAndJobId(
+            String mediaType, String encoding, String extension)
             throws Exception {
         IdMappingJob job = idMappingResultJobOp.createAndPutJobInCache();
+        String date = LocalDate.now().toString().replace('-', '_');
+        String filename = "idmapping_" + date + "_" + job.getJobId() + "." + extension;
 
         getMockMvc()
                 .perform(
@@ -344,7 +348,7 @@ class IdMappingResultsControllerIT extends AbstractIdMappingPIRResultsController
                 .andExpect(
                         header().string(
                                 HttpHeaders.CONTENT_DISPOSITION,
-                                "attachment; filename=\"" + job.getJobId() + "." + extension + "\""));
+                                "attachment; filename=\"" + filename + "\""));
     }
 
     protected MockMvc getMockMvc() {
