@@ -873,7 +873,7 @@ public class OpenAPIConstants {
     public static final String INCLUDE_CONTENT_UNISAVE_DESCRIPTION =
             "Whether or not to include the entry content (true|false).";
     public static final String VERSIONS_UNISAVE_DESCRIPTION =
-            "Use latest for the most recent published entry version, or specify positive version numbers and ranges, e.g. 6; 1,3-8; 15-20.";
+            "Comma-separated positive version numbers, ranges, or last for the most recent published entry version, e.g. 1,3-8,last.";
     public static final String VERSIONS_UNISAVE_EXAMPLE = "1,3-8";
     public static final String UNIQUE_SEQUENCE_UNISAVE_DESCRIPTION =
             "Whether or not to aggregate sequences that are unique (true|false)";

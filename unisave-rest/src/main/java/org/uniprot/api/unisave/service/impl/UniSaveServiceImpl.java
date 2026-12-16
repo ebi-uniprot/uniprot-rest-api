@@ -154,35 +154,32 @@ public class UniSaveServiceImpl implements UniSaveService {
 
     List<Integer> extractVersionsFromRequest(UniSaveRequest.Entries entryRequest) {
         String spec = entryRequest.getVersions();
-        if ("latest".equalsIgnoreCase(spec)) {
-            return List.of(repository.retrieveLatestEntryVersion(entryRequest.getAccession()));
-        }
-        if (VERSION_FULL_PATTERN_REGEX.matcher(spec).matches()) {
-            List<Integer> versions = new ArrayList<>();
-            Matcher matcher = VERSION_PART_PATTERN_REGEX.matcher(spec);
-            while (matcher.find()) {
-                String lowerBoundaryVersion = matcher.group(2);
-                String upperBoundaryVersion = "";
-                if (matcher.groupCount() >= 4) {
-                    upperBoundaryVersion = matcher.group(4);
-                }
-
-                if (Utils.notNullNotEmpty(lowerBoundaryVersion)
-                        && Utils.notNullNotEmpty(upperBoundaryVersion)) {
-                    IntStream.range(
-                                    Integer.parseInt(lowerBoundaryVersion),
-                                    Integer.parseInt(upperBoundaryVersion) + 1)
-                            .forEach(versions::add);
-                } else {
-                    versions.add(Integer.parseInt(lowerBoundaryVersion));
-                }
-            }
-            return versions;
-        } else {
+        if (!VERSION_FULL_PATTERN_REGEX.matcher(spec).matches()) {
             throw new InvalidRequestException(
-                    "Version list must contain integers greater than zero. For example, 1-5,8,20-30. Instead, found: "
+                    "Version list must contain positive integers, ranges, or last. For example, 1-5,8,last. Instead, found: "
                             + spec);
         }
+
+        List<Integer> versions = new LinkedList<>();
+        Integer lastVersion = null;
+        Matcher matcher = VERSION_PART_PATTERN_REGEX.matcher(spec);
+        while (matcher.find()) {
+            String lower = matcher.group(1);
+            String upper = matcher.group(2);
+            if (lower == null) {
+                if (lastVersion == null) {
+                    lastVersion =
+                            repository.retrieveLatestEntryVersion(entryRequest.getAccession());
+                }
+                versions.add(lastVersion);
+            } else if (upper != null) {
+                IntStream.rangeClosed(Integer.parseInt(lower), Integer.parseInt(upper))
+                        .forEach(versions::add);
+            } else {
+                versions.add(Integer.parseInt(lower));
+            }
+        }
+        return versions;
     }
 
     UniSaveEntry.UniSaveEntryBuilder addCopyright(UniSaveEntry.UniSaveEntryBuilder entry) {

@@ -562,11 +562,14 @@ class UniSaveServiceImplTest {
 
     @Nested
     class VersionParsing {
+        private static final String ACCESSION = "P12345";
+        private UniSaveRepository repository;
         private UniSaveServiceImpl uniSaveService;
 
         @BeforeEach
         void setUp() {
-            uniSaveService = new UniSaveServiceImpl(mock(UniSaveRepository.class));
+            repository = mock(UniSaveRepository.class);
+            uniSaveService = new UniSaveServiceImpl(repository);
         }
 
         @Test
@@ -614,8 +617,32 @@ class UniSaveServiceImplTest {
                             110, 16));
         }
 
+        @Test
+        void parseLastAlongsideNumericVersionsAndRanges() {
+            when(repository.retrieveLatestEntryVersion(ACCESSION)).thenReturn(1000);
+
+            MatcherAssert.assertThat(
+                    parseVersionSpec("2,last,4-6,LAST"),
+                    Matchers.contains(2, 1000, 4, 5, 6, 1000));
+
+            verify(repository).retrieveLatestEntryVersion(ACCESSION);
+        }
+
+        @Test
+        void validatesEntireListBeforeLookingUpLastVersion() {
+            assertThrows(InvalidRequestException.class, () -> parseVersionSpec("last,0"));
+            verifyNoInteractions(repository);
+        }
+
+        @Test
+        void rejectsLatestKeyword() {
+            assertThrows(InvalidRequestException.class, () -> parseVersionSpec("1,latest"));
+            verifyNoInteractions(repository);
+        }
+
         private List<Integer> parseVersionSpec(String spec) {
             UniSaveRequest.Entries entriesRequest = new UniSaveRequest.Entries();
+            entriesRequest.setAccession(ACCESSION);
             entriesRequest.setVersions(spec);
 
             return uniSaveService.extractVersionsFromRequest(entriesRequest);

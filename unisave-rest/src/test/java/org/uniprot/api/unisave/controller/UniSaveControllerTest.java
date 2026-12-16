@@ -140,7 +140,7 @@ class UniSaveControllerTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    void canRetrieveLatestEntryVersion(boolean includeContent) throws Exception {
+    void canRetrieveLastEntryVersion(boolean includeContent) throws Exception {
         clearInvocations(uniSaveRepository);
         int latestVersion = 4;
         when(uniSaveRepository.retrieveLatestEntryVersion(ACCESSION)).thenReturn(latestVersion);
@@ -155,12 +155,28 @@ class UniSaveControllerTest {
         mockMvc.perform(
                         get(RESOURCE_BASE + ACCESSION)
                                 .header(ACCEPT, APPLICATION_JSON_VALUE)
-                                .param(VERSIONS, "latest")
+                                .param(VERSIONS, "last")
                                 .param("includeContent", Boolean.toString(includeContent)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath(ENTRY_VERSION, contains(latestVersion)));
 
         verify(uniSaveRepository).retrieveLatestEntryVersion(ACCESSION);
+    }
+
+    @Test
+    void canRetrieveLastAlongsideOtherVersions() throws Exception {
+        when(uniSaveRepository.retrieveLatestEntryVersion(ACCESSION)).thenReturn(5);
+        for (int version : List.of(1, 2, 3, 5)) {
+            when(uniSaveRepository.retrieveEntryInfo(ACCESSION, version))
+                    .thenReturn(mockEntryInfo(ACCESSION, version));
+        }
+
+        mockMvc.perform(
+                        get(RESOURCE_BASE + ACCESSION)
+                                .header(ACCEPT, APPLICATION_JSON_VALUE)
+                                .param(VERSIONS, "1,last,2-3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(ENTRY_VERSION, contains(1, 5, 2, 3)));
     }
 
     @Test
@@ -496,7 +512,7 @@ class UniSaveControllerTest {
                         jsonPath(MESSAGES)
                                 .value(
                                         contains(
-                                                "Invalid request received. Version list must contain integers greater than zero. For example, 1-5,8,20-30. Instead, found: XXXX")));
+                                                "Invalid request received. Version list must contain positive integers, ranges, or last. For example, 1-5,8,last. Instead, found: XXXX")));
     }
 
     // resource /{accession}/diff
