@@ -107,16 +107,19 @@ public class UniSaveServiceImpl implements UniSaveService {
     }
 
     private List<UniSaveEntry> getEntriesAggregatedBySequence(UniSaveRequest.Entries entryRequest) {
+        List<UniSaveEntry> entriesWithContent;
         if (Utils.notNullNotEmpty(entryRequest.getVersions())) {
             // when aggregating by sequence, we need to order the versions the user requested
-            entryRequest.setVersions(
-                    extractVersionsFromRequest(entryRequest).stream()
-                            .sorted(Comparator.reverseOrder())
-                            .map(v -> Integer.toString(v))
-                            .collect(Collectors.joining(",")));
+            entriesWithContent =
+                    getEntryVersionsWithContent(
+                            entryRequest.getAccession(),
+                            extractVersionsFromRequest(entryRequest).stream()
+                                    .sorted(Comparator.reverseOrder())
+                                    .toList());
+        } else {
+            entriesWithContent = getEntriesWithContent(entryRequest);
         }
 
-        List<UniSaveEntry> entriesWithContent = getEntriesWithContent(entryRequest);
         List<UniSaveEntry.UniSaveEntryBuilder> entriesAggregatedBySequence = new ArrayList<>();
 
         UniSaveEntry lastEntry = null;
@@ -151,32 +154,32 @@ public class UniSaveServiceImpl implements UniSaveService {
 
     List<Integer> extractVersionsFromRequest(UniSaveRequest.Entries entryRequest) {
         String spec = entryRequest.getVersions();
-        if (VERSION_FULL_PATTERN_REGEX.matcher(spec).matches()) {
-            List<Integer> versions = new ArrayList<>();
-            Matcher matcher = VERSION_PART_PATTERN_REGEX.matcher(spec);
-            while (matcher.find()) {
-                String lowerBoundaryVersion = matcher.group(2);
-                String upperBoundaryVersion = "";
-                if (matcher.groupCount() >= 4) {
-                    upperBoundaryVersion = matcher.group(4);
-                }
-
-                if (Utils.notNullNotEmpty(lowerBoundaryVersion)
-                        && Utils.notNullNotEmpty(upperBoundaryVersion)) {
-                    IntStream.range(
-                                    Integer.parseInt(lowerBoundaryVersion),
-                                    Integer.parseInt(upperBoundaryVersion) + 1)
-                            .forEach(versions::add);
-                } else {
-                    versions.add(Integer.parseInt(lowerBoundaryVersion));
-                }
-            }
-            return versions;
-        } else {
+        if (!VERSION_FULL_PATTERN_REGEX.matcher(spec).matches()) {
             throw new InvalidRequestException(
-                    "Version list must contain integers greater than zero. For example, 1-5,8,20-30. Instead, found: "
+                    "Version list must contain positive integers, ranges, or last. For example, 1-5,8,last. Instead, found: "
                             + spec);
         }
+
+        List<Integer> versions = new LinkedList<>();
+        Integer lastVersion = null;
+        Matcher matcher = VERSION_PART_PATTERN_REGEX.matcher(spec);
+        while (matcher.find()) {
+            String lower = matcher.group(1);
+            String upper = matcher.group(2);
+            if (lower == null) {
+                if (lastVersion == null) {
+                    lastVersion =
+                            repository.retrieveLatestEntryVersion(entryRequest.getAccession());
+                }
+                versions.add(lastVersion);
+            } else if (upper != null) {
+                IntStream.rangeClosed(Integer.parseInt(lower), Integer.parseInt(upper))
+                        .forEach(versions::add);
+            } else {
+                versions.add(Integer.parseInt(lower));
+            }
+        }
+        return versions;
     }
 
     UniSaveEntry.UniSaveEntryBuilder addCopyright(UniSaveEntry.UniSaveEntryBuilder entry) {
@@ -297,7 +300,8 @@ public class UniSaveServiceImpl implements UniSaveService {
 
     private List<UniSaveEntry> getEntriesWithContent(UniSaveRequest.Entries entryRequest) {
         if (Utils.notNullNotEmpty(entryRequest.getVersions())) {
-            return getEntryVersionsWithContent(entryRequest);
+            return getEntryVersionsWithContent(
+                    entryRequest.getAccession(), extractVersionsFromRequest(entryRequest));
         } else {
             return repository.retrieveEntries(entryRequest.getAccession()).stream()
                     .map(this::entry2UniSaveEntryBuilder)
@@ -320,10 +324,10 @@ public class UniSaveServiceImpl implements UniSaveService {
                 .collect(Collectors.toList());
     }
 
-    private List<UniSaveEntry> getEntryVersionsWithContent(UniSaveRequest.Entries entryRequest) {
-        List<Integer> versions = extractVersionsFromRequest(entryRequest);
+    private List<UniSaveEntry> getEntryVersionsWithContent(
+            String accession, List<Integer> versions) {
         return versions.stream()
-                .map(version -> repository.retrieveEntry(entryRequest.getAccession(), version))
+                .map(version -> repository.retrieveEntry(accession, version))
                 .map(this::entry2UniSaveEntryBuilder)
                 .map(this::changeReleaseDate)
                 .map(this::addCopyright)
