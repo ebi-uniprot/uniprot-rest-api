@@ -7,8 +7,11 @@ import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.log;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.uniprot.api.rest.output.UniProtMediaType.TSV_MEDIA_TYPE_VALUE;
+import static org.uniprot.api.rest.output.UniProtMediaType.XLS_MEDIA_TYPE_VALUE;
 import static org.uniprot.api.rest.output.header.HttpCommonHeaderConfig.X_TOTAL_RESULTS;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -18,6 +21,7 @@ import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.client.AutoConfigureWebClient;
@@ -319,6 +323,32 @@ class IdMappingResultsControllerIT extends AbstractIdMappingPIRResultsController
                 .andExpect(status().is(HttpStatus.OK.value()))
                 .andExpect(header().string(HttpHeaders.CONTENT_TYPE, mediaType.toString()))
                 .andExpect(content().contentTypeCompatibleWith(mediaType));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        APPLICATION_JSON_VALUE + ",identity,json",
+        TSV_MEDIA_TYPE_VALUE + ",identity,tsv",
+        XLS_MEDIA_TYPE_VALUE + ",identity,xlsx",
+        TSV_MEDIA_TYPE_VALUE + ",gzip,tsv.gz"
+    })
+    void resultsDownloadFilenameIncludesDateAndJobId(
+            String mediaType, String encoding, String extension)
+            throws Exception {
+        IdMappingJob job = idMappingResultJobOp.createAndPutJobInCache();
+        String date = LocalDate.now().toString().replace('-', '_');
+        String filename = "idmapping_" + date + "_" + job.getJobId() + "." + extension;
+
+        getMockMvc()
+                .perform(
+                        get(getIdMappingResultPath(), job.getJobId())
+                                .header(ACCEPT, mediaType)
+                                .header(HttpHeaders.ACCEPT_ENCODING, encoding))
+                .andExpect(status().isOk())
+                .andExpect(
+                        header().string(
+                                HttpHeaders.CONTENT_DISPOSITION,
+                                "attachment; filename=\"" + filename + "\""));
     }
 
     protected MockMvc getMockMvc() {

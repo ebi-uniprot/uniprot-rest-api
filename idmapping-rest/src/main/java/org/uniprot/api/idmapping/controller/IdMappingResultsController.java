@@ -7,6 +7,8 @@ import static org.uniprot.api.rest.output.PredefinedAPIStatus.LIMIT_EXCEED_ERROR
 import static org.uniprot.api.rest.output.UniProtMediaType.*;
 import static org.uniprot.api.rest.output.context.MessageConverterContextFactory.Resource.IDMAPPING_PIR;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
@@ -60,6 +62,9 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @RequestMapping(value = IDMAPPING_PATH)
 public class IdMappingResultsController extends BasicSearchController<IdMappingStringPair> {
+
+    private static final DateTimeFormatter DOWNLOAD_DATE_FORMAT =
+            DateTimeFormatter.ofPattern("yyyy_MM_dd");
 
     private final IdMappingPIRService idMappingService;
     private final IdMappingJobCacheService cacheService;
@@ -125,7 +130,13 @@ public class IdMappingResultsController extends BasicSearchController<IdMappingS
                 jobId,
                 stopwatch.elapsed(TimeUnit.SECONDS),
                 completedJob.getIdMappingRequest().getIds().split(",").length);
-        return super.getSearchResponse(queryResult, null, request, response);
+
+        String filename =
+                "idmapping_%s_%s"
+                        .formatted(
+                                LocalDate.now().format(DOWNLOAD_DATE_FORMAT),
+                                completedJob.getJobId());
+        return getDownloadResponse(request, response, queryResult, null, filename);
     }
 
     @GetMapping(
