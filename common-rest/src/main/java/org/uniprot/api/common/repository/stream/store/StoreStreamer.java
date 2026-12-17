@@ -8,7 +8,9 @@ import java.util.stream.StreamSupport;
 
 import org.apache.solr.client.solrj.io.stream.TupleStream;
 import org.uniprot.api.common.repository.search.SolrRequest;
+import org.uniprot.api.common.repository.stream.common.CursorMarkSolrStreamTemplate;
 import org.uniprot.api.common.repository.stream.common.TupleStreamIterable;
+import org.uniprot.api.common.repository.stream.document.CursorMarkDocumentIdStream;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -50,6 +52,20 @@ public class StoreStreamer<T> {
 
     public Stream<String> idsStream(SolrRequest solrRequest) {
         return config.getDocumentIdStream().fetchIds(solrRequest);
+    }
+
+    public Stream<String> idsStreamForDownload(SolrRequest solrRequest) {
+        var tupleStreamTemplate = config.getTupleStreamTemplate();
+        CursorMarkSolrStreamTemplate cursorMarkTemplate =
+                CursorMarkSolrStreamTemplate.builder()
+                        .solrClient(tupleStreamTemplate.getSolrClient())
+                        .solrRequestConverter(tupleStreamTemplate.getSolrRequestConverter())
+                        .streamConfig(config.getStreamConfig())
+                        .build();
+        return CursorMarkDocumentIdStream.builder()
+                .cursorMarkSolrStreamTemplate(cursorMarkTemplate)
+                .build()
+                .fetchIds(solrRequest);
     }
 
     public Stream<T> streamEntries(List<String> accessions, StoreRequest storeRequest) {

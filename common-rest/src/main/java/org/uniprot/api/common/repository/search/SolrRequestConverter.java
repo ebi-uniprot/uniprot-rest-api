@@ -1,6 +1,7 @@
 package org.uniprot.api.common.repository.search;
 
 import static org.uniprot.api.common.repository.search.SolrQueryConverterUtils.*;
+import static org.uniprot.api.rest.search.AbstractSolrSortClause.SCORE;
 import static org.uniprot.core.util.Utils.nullOrEmpty;
 
 import org.apache.solr.client.solrj.SolrQuery;
@@ -17,6 +18,28 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public class SolrRequestConverter {
+    public SolrQuery toCursorMarkSolrQuery(SolrRequest request) {
+        SolrQuery query = new SolrQuery(request.getQuery());
+        if (request.getDefaultQueryOperator() != null) {
+            setQueryOperator(query, request.getDefaultQueryOperator());
+        }
+        if (!request.getFilterQueries().isEmpty()) {
+            setFilterQueries(query, request.getFilterQueries());
+        }
+        if (!nullOrEmpty(request.getDefaultDefType())) {
+            query.set(DEF_TYPE, request.getDefaultDefType());
+        }
+        if (!nullOrEmpty(request.getQueryField())) {
+            setQueryFields(query, request);
+        } else if (!nullOrEmpty(request.getDefaultField())) {
+            query.set(DEFAULT_FIELD, request.getDefaultField());
+        }
+        request.getSorts().stream()
+                .filter(sort -> !SCORE.equalsIgnoreCase(sort.getItem()))
+                .forEach(query::addSort);
+        return query;
+    }
+
     /**
      * Creates a {@link SolrQuery} from a {@link SolrRequest}.
      *
