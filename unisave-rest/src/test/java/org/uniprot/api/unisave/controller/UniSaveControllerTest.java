@@ -142,14 +142,14 @@ class UniSaveControllerTest {
     @ValueSource(booleans = {false, true})
     void canRetrieveLastEntryVersion(boolean includeContent) throws Exception {
         clearInvocations(uniSaveRepository);
-        int latestVersion = 4;
-        when(uniSaveRepository.retrieveLatestEntryVersion(ACCESSION)).thenReturn(latestVersion);
+        int lastVersion = 4;
+        when(uniSaveRepository.retrieveLastEntryVersion(ACCESSION)).thenReturn(lastVersion);
         if (includeContent) {
-            when(uniSaveRepository.retrieveEntry(ACCESSION, latestVersion))
-                    .thenReturn(mockEntry(ACCESSION, latestVersion));
+            when(uniSaveRepository.retrieveEntry(ACCESSION, lastVersion))
+                    .thenReturn(mockEntry(ACCESSION, lastVersion));
         } else {
-            when(uniSaveRepository.retrieveEntryInfo(ACCESSION, latestVersion))
-                    .thenReturn(mockEntryInfo(ACCESSION, latestVersion));
+            when(uniSaveRepository.retrieveEntryInfo(ACCESSION, lastVersion))
+                    .thenReturn(mockEntryInfo(ACCESSION, lastVersion));
         }
 
         mockMvc.perform(
@@ -158,14 +158,14 @@ class UniSaveControllerTest {
                                 .param(VERSIONS, "last")
                                 .param("includeContent", Boolean.toString(includeContent)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath(ENTRY_VERSION, contains(latestVersion)));
+                .andExpect(jsonPath(ENTRY_VERSION, contains(lastVersion)));
 
-        verify(uniSaveRepository).retrieveLatestEntryVersion(ACCESSION);
+        verify(uniSaveRepository).retrieveLastEntryVersion(ACCESSION);
     }
 
     @Test
     void canRetrieveLastAlongsideOtherVersions() throws Exception {
-        when(uniSaveRepository.retrieveLatestEntryVersion(ACCESSION)).thenReturn(5);
+        when(uniSaveRepository.retrieveLastEntryVersion(ACCESSION)).thenReturn(5);
         for (int version : List.of(1, 2, 3, 5)) {
             when(uniSaveRepository.retrieveEntryInfo(ACCESSION, version))
                     .thenReturn(mockEntryInfo(ACCESSION, version));

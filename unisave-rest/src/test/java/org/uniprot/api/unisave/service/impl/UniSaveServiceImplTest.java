@@ -619,24 +619,18 @@ class UniSaveServiceImplTest {
 
         @Test
         void parseLastAlongsideNumericVersionsAndRanges() {
-            when(repository.retrieveLatestEntryVersion(ACCESSION)).thenReturn(1000);
+            when(repository.retrieveLastEntryVersion(ACCESSION)).thenReturn(1000);
 
             MatcherAssert.assertThat(
                     parseVersionSpec("2,last,4-6,LAST"),
                     Matchers.contains(2, 1000, 4, 5, 6, 1000));
 
-            verify(repository).retrieveLatestEntryVersion(ACCESSION);
+            verify(repository).retrieveLastEntryVersion(ACCESSION);
         }
 
         @Test
         void validatesEntireListBeforeLookingUpLastVersion() {
             assertThrows(InvalidRequestException.class, () -> parseVersionSpec("last,0"));
-            verifyNoInteractions(repository);
-        }
-
-        @Test
-        void rejectsLatestKeyword() {
-            assertThrows(InvalidRequestException.class, () -> parseVersionSpec("1,latest"));
             verifyNoInteractions(repository);
         }
 

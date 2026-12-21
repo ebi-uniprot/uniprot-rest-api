@@ -169,7 +169,7 @@ public class UniSaveServiceImpl implements UniSaveService {
             if (lower == null) {
                 if (lastVersion == null) {
                     lastVersion =
-                            repository.retrieveLatestEntryVersion(entryRequest.getAccession());
+                            repository.retrieveLastEntryVersion(entryRequest.getAccession());
                 }
                 versions.add(lastVersion);
             } else if (upper != null) {
