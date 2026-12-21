@@ -14,6 +14,12 @@ import lombok.Data;
             name = "EntryImpl.FIND_ENTRY_BY_ACCESSION_AND_VERSION",
             query = "SELECT e from Entry e WHERE e.accession=:acc AND e.entryVersion=:version"),
     @NamedQuery(
+            name = "EntryImpl.FIND_LAST_ENTRY_VERSION",
+            query =
+                    "SELECT MAX(e.entryVersion) FROM Entry e WHERE e.accession=:acc"
+                            + " AND e.database <> org.uniprot.api.unisave.repository.domain.DatabaseEnum.WRONG_TREMBL"
+                            + " AND e.firstRelease.releaseDate <= :date"),
+    @NamedQuery(
             name = "EntryImpl.FIND_ENTRIES_BY_ACCESSION",
             query =
                     "SELECT e from Entry e WHERE e.accession=:acc and e.database <> org.uniprot.api.unisave.repository.domain.DatabaseEnum.WRONG_TREMBL"
@@ -39,6 +45,7 @@ public class EntryImpl implements Entry {
     public enum Query {
         FIND_ENTRY_BY_ACCESSION_AND_ENTRY_ID,
         FIND_ENTRY_BY_ACCESSION_AND_VERSION,
+        FIND_LAST_ENTRY_VERSION,
         FIND_ENTRIES_BY_ACCESSION,
         FIND_ENTRY_INFO_BY_ACCESSION_AND_VERSION,
         FIND_ENTRY_INFOS_BY_ACCESSION;

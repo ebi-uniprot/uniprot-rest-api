@@ -18,6 +18,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.client.AutoConfigureWebClient;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -134,6 +136,47 @@ class UniSaveControllerTest {
                 .andExpect(header().string(HttpHeaders.CONTENT_TYPE, APPLICATION_JSON_VALUE))
                 .andExpect(jsonPath(ENTRY_VERSION, contains(1)))
                 .andExpect(jsonPath(RESULTS_CONTENT).doesNotExist());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void canRetrieveLastEntryVersion(boolean includeContent) throws Exception {
+        clearInvocations(uniSaveRepository);
+        int lastVersion = 4;
+        when(uniSaveRepository.retrieveLastEntryVersion(ACCESSION)).thenReturn(lastVersion);
+        if (includeContent) {
+            when(uniSaveRepository.retrieveEntry(ACCESSION, lastVersion))
+                    .thenReturn(mockEntry(ACCESSION, lastVersion));
+        } else {
+            when(uniSaveRepository.retrieveEntryInfo(ACCESSION, lastVersion))
+                    .thenReturn(mockEntryInfo(ACCESSION, lastVersion));
+        }
+
+        mockMvc.perform(
+                        get(RESOURCE_BASE + ACCESSION)
+                                .header(ACCEPT, APPLICATION_JSON_VALUE)
+                                .param(VERSIONS, "last")
+                                .param("includeContent", Boolean.toString(includeContent)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(ENTRY_VERSION, contains(lastVersion)));
+
+        verify(uniSaveRepository).retrieveLastEntryVersion(ACCESSION);
+    }
+
+    @Test
+    void canRetrieveLastAlongsideOtherVersions() throws Exception {
+        when(uniSaveRepository.retrieveLastEntryVersion(ACCESSION)).thenReturn(5);
+        for (int version : List.of(1, 2, 3, 5)) {
+            when(uniSaveRepository.retrieveEntryInfo(ACCESSION, version))
+                    .thenReturn(mockEntryInfo(ACCESSION, version));
+        }
+
+        mockMvc.perform(
+                        get(RESOURCE_BASE + ACCESSION)
+                                .header(ACCEPT, APPLICATION_JSON_VALUE)
+                                .param(VERSIONS, "1,last,2-3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(ENTRY_VERSION, contains(1, 5, 2, 3)));
     }
 
     @Test
@@ -469,7 +512,7 @@ class UniSaveControllerTest {
                         jsonPath(MESSAGES)
                                 .value(
                                         contains(
-                                                "Invalid request received. Version list must contain integers greater than zero. For example, 1-5,8,20-30. Instead, found: XXXX")));
+                                                "Invalid request received. Version list must contain positive integers, ranges, or last. For example, 1-5,8,last. Instead, found: XXXX")));
     }
 
     // resource /{accession}/diff
