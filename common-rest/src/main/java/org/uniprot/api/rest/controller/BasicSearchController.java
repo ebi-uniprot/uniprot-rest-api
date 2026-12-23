@@ -138,10 +138,16 @@ public abstract class BasicSearchController<T> {
         return this.getSearchResponse(result, fields, false, request, response);
     }
 
-    protected ResponseEntity<MessageConverterContext<T>> getDownloadResponse(HttpServletRequest request, HttpServletResponse response, QueryResult<T> queryResult, String fields, String fileName) {
+    protected ResponseEntity<MessageConverterContext<T>> getDownloadResponse(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            QueryResult<T> queryResult,
+            String fields,
+            String fileName) {
         ResponseEntity<MessageConverterContext<T>> result =
                 getSearchResponse(queryResult, fields, request, response);
-        String filename = fileName
+        String filename =
+                fileName
                         + "."
                         + getFileExtension(getAcceptHeader(request))
                         + getBestFileTypeFromRequest(request).getExtension();

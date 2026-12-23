@@ -1,5 +1,6 @@
 package org.uniprot.api.support.data.configure.controller;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.*;
@@ -81,6 +82,15 @@ class DiseaseConfigureControllerTest {
         response.andDo(log())
                 .andExpect(status().is(HttpStatus.OK.value()))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.size()", is(3)));
+                .andExpect(jsonPath("$.size()", is(3)))
+                .andExpect(jsonPath("$.*.uriLink").doesNotExist())
+                .andExpect(
+                        jsonPath(
+                                "$[?(@.name == 'MedGen')].uriLinks.uniprotKb",
+                                contains("https://www.ncbi.nlm.nih.gov/medgen/%id")))
+                .andExpect(
+                        jsonPath(
+                                "$[?(@.name == 'MedGen')].uriLinks.publications",
+                                contains("https://www.ncbi.nlm.nih.gov/medgen/%id")));
     }
 }

@@ -21,7 +21,7 @@ final class SpellingSynonyms {
     static String synonymFor(String term) {
         return DefaultSynonyms.SYNONYMS.get(term.toLowerCase(Locale.ROOT));
     }
-    
+
     private static class DefaultSynonyms {
         private static final Map<String, String> SYNONYMS = loadConfiguredSynonyms();
     }

@@ -622,8 +622,7 @@ class UniSaveServiceImplTest {
             when(repository.retrieveLastEntryVersion(ACCESSION)).thenReturn(1000);
 
             MatcherAssert.assertThat(
-                    parseVersionSpec("2,last,4-6,LAST"),
-                    Matchers.contains(2, 1000, 4, 5, 6, 1000));
+                    parseVersionSpec("2,last,4-6,LAST"), Matchers.contains(2, 1000, 4, 5, 6, 1000));
 
             verify(repository).retrieveLastEntryVersion(ACCESSION);
         }

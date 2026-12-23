@@ -45,8 +45,7 @@ public class UniSaveRepository {
         try {
             Integer version =
                     session.createNamedQuery(
-                                    EntryImpl.Query.FIND_LAST_ENTRY_VERSION.query(),
-                                    Integer.class)
+                                    EntryImpl.Query.FIND_LAST_ENTRY_VERSION.query(), Integer.class)
                             .setParameter("acc", accession)
                             .setParameter("date", java.sql.Date.valueOf(LocalDate.now()))
                             .getSingleResult();

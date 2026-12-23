@@ -44,8 +44,7 @@ class PrecomputedUniProtKBControllerTest {
         PrecomputedAnnotationSearchByProteomeRequest searchRequest =
                 new PrecomputedAnnotationSearchByProteomeRequest();
         when(service.search(searchRequest))
-                .thenReturn(
-                        QueryResult.<UniProtKBEntry>builder().content(Stream.empty()).build());
+                .thenReturn(QueryResult.<UniProtKBEntry>builder().content(Stream.empty()).build());
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader(HttpHeaders.ACCEPT, APPLICATION_JSON_VALUE);
         request.addHeader(HttpHeaders.ACCEPT_ENCODING, encoding);

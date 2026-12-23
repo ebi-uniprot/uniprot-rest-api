@@ -5,6 +5,7 @@ import java.util.stream.Collectors;
 
 import org.uniprot.core.cv.xdb.UniProtDatabaseAttribute;
 import org.uniprot.core.cv.xdb.UniProtDatabaseDetail;
+import org.uniprot.core.cv.xdb.UniProtDatabaseUriLinks;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
@@ -16,7 +17,7 @@ public class UniProtDatabaseDetailResponse {
     private String name;
     private String displayName;
     private String category;
-    private String uriLink;
+    private UniProtDatabaseUriLinks uriLinks;
     private List<UniProtDatabaseAttributeResponse> attributes;
 
     @JsonInclude(JsonInclude.Include.NON_DEFAULT)
@@ -28,14 +29,14 @@ public class UniProtDatabaseDetailResponse {
             String name,
             String displayName,
             String category,
-            String uriLink,
+            UniProtDatabaseUriLinks uriLinks,
             List<UniProtDatabaseAttributeResponse> attributes,
             boolean implicit,
             String linkedReason) {
         this.name = name;
         this.displayName = displayName;
         this.category = category;
-        this.uriLink = uriLink;
+        this.uriLinks = uriLinks;
         this.attributes = attributes;
         this.implicit = implicit;
         this.linkedReason = linkedReason;
@@ -74,7 +75,7 @@ public class UniProtDatabaseDetailResponse {
                 dbDetail.getName(),
                 dbDetail.getDisplayName(),
                 dbDetail.getCategory().getName(),
-                dbDetail.getUriLink(),
+                dbDetail.getUriLinks(),
                 UniProtDatabaseAttributeResponse.getUniProtDatabaseAttributeResponses(
                         dbDetail.getAttributes()),
                 dbDetail.isImplicit(),
