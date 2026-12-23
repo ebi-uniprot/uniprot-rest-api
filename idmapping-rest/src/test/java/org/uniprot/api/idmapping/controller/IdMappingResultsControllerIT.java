@@ -333,8 +333,7 @@ class IdMappingResultsControllerIT extends AbstractIdMappingPIRResultsController
         TSV_MEDIA_TYPE_VALUE + ",gzip,tsv.gz"
     })
     void resultsDownloadFilenameIncludesDateAndJobId(
-            String mediaType, String encoding, String extension)
-            throws Exception {
+            String mediaType, String encoding, String extension) throws Exception {
         IdMappingJob job = idMappingResultJobOp.createAndPutJobInCache();
         String date = LocalDate.now().toString().replace('-', '_');
         String filename = "idmapping_" + date + "_" + job.getJobId() + "." + extension;
@@ -347,8 +346,8 @@ class IdMappingResultsControllerIT extends AbstractIdMappingPIRResultsController
                 .andExpect(status().isOk())
                 .andExpect(
                         header().string(
-                                HttpHeaders.CONTENT_DISPOSITION,
-                                "attachment; filename=\"" + filename + "\""));
+                                        HttpHeaders.CONTENT_DISPOSITION,
+                                        "attachment; filename=\"" + filename + "\""));
     }
 
     protected MockMvc getMockMvc() {

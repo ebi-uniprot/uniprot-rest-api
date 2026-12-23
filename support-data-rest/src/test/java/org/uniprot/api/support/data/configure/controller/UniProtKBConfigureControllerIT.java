@@ -103,7 +103,20 @@ class UniProtKBConfigureControllerIT {
                         .map(db -> db.getName())
                         .collect(Collectors.toList());
         response.andExpect(jsonPath("$.*.idMappingName").doesNotExist())
-                .andExpect(jsonPath("$.*.name.*", everyItem(is(oneOf(allCrossRefs)))));
+                .andExpect(jsonPath("$.*.name.*", everyItem(is(oneOf(allCrossRefs)))))
+                .andExpect(jsonPath("$.*.uriLink").doesNotExist())
+                .andExpect(
+                        jsonPath(
+                                "$[?(@.name == 'EMBL')].uriLinks.uniprotKb",
+                                contains("https://www.ebi.ac.uk/ena/browser/view/%id")))
+                .andExpect(
+                        jsonPath(
+                                "$[?(@.name == 'EMBL')].uriLinks.publications",
+                                contains("https://www.ebi.ac.uk/ena/browser/view/%id")))
+                .andExpect(
+                        jsonPath(
+                                "$[?(@.name == 'EMBL')].attributes[*].uriLink",
+                                contains("https://www.ebi.ac.uk/ena/data/view/%ProteinId")));
 
         validateResponse(response);
     }

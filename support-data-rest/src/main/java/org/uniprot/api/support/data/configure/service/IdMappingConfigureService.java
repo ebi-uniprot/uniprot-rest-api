@@ -166,8 +166,9 @@ public class IdMappingConfigureService {
             fieldBuilder.from(false);
         }
 
-        if (Utils.notNullNotEmpty(detail.getUriLink())) {
-            fieldBuilder.uriLink(detail.getUriLink());
+        var uriLinks = detail.getUriLinks();
+        if (uriLinks != null && Utils.notNullNotEmpty(uriLinks.uniprotKb())) {
+            fieldBuilder.uriLink(uriLinks.uniprotKb());
         }
 
         return fieldBuilder.build();
